@@ -1,0 +1,42 @@
+# Node modules
+node_modules/
+**/node_modules/
+
+# PNPM store (optional, can ignore workspace symlinks)
+.pnp/
+.pnpm-store/
+.pnpm-debug.log*
+
+# Build outputs
+dist/
+**/dist/
+build/
+**/build/
+
+# Environment variables
+.env
+.env.local
+.env.*.local
+
+# Logs
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# IDE/editor settings
+.vscode/
+.idea/
+*.sublime-workspace
+*.sublime-project
+
+# Misc
+*.tgz
+*.lock-wscript
+coverage/
+.nyc_output/
+*.tsbuildinfo

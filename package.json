@@ -1,0 +1,21 @@
+{
+  "name": "proposals",
+  "version": "0.0.1",
+  "description": "A better RFP alternative",
+  "main": "index.js",
+  "scripts": {
+    "build": "pnpm --filter @proposals/shared run build && pnpm --filter api run build && pnpm --filter web run build"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "packageManager": "pnpm@10.30.3",
+  "private": true,
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "devDependencies": {
+    "typescript": "^5.9.3"
+  }
+}
