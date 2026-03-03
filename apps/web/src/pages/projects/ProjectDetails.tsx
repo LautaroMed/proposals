@@ -148,7 +148,12 @@ export function ProjectDetails() {
             </ActionIcon>
           </Menu.Target>
           <Menu.Dropdown>
-            <Menu.Item leftSection={<IconBriefcase size={14} />}>Open RFP</Menu.Item>
+            <Menu.Item
+              leftSection={<IconBriefcase size={14} />}
+              onClick={() => navigate(`/projects/${id}/rfps/${rfp.id}`)}
+            >
+              Open RFP
+            </Menu.Item>
             <Menu.Divider />
             <Menu.Label>Admin Actions</Menu.Label>
             <Menu.Item leftSection={<IconUserExclamation size={14} />}>

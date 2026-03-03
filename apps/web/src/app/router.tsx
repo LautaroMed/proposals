@@ -11,6 +11,7 @@ import { KnowledgeGovernance } from "@/pages/settings/KnowledgeGovernance";
 import { CostsDashboard } from "@/pages/dashboard/CostsDashboard";
 import { ProjectList } from "@/pages/projects/ProjectList";
 import { ProjectDetails } from "@/pages/projects/ProjectDetails";
+import { RfpEditor } from "@/pages/projects/rfp/RfpEditor";
 
 export const router = createBrowserRouter([
   {
@@ -35,6 +36,7 @@ export const router = createBrowserRouter([
           { path: "/costs", element: <CostsDashboard /> },
           { path: "/projects", element: <ProjectList /> },
           { path: "/projects/:id", element: <ProjectDetails /> },
+          { path: "/projects/:projectId/rfps/:id", element: <RfpEditor /> },
         ],
       },
     ],
