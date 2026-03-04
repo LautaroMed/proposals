@@ -7,7 +7,7 @@ import {
 } from "@tabler/icons-react";
 import { Title, Tooltip, UnstyledButton } from "@mantine/core";
 import { MantineLogo } from "@mantinex/mantine-logo";
-import { useLocation, useNavigate } from "react-router-dom";
+import { useLocation, useNavigate, matchPath } from "react-router-dom";
 import classes from "./DoubleNavbar.module.css";
 
 const mainLinksConfig = [
@@ -22,9 +22,9 @@ const subLinksConfig: Record<string, { label: string; path: string }[]> = {
   Home: [
     { label: "Overview", path: "/" },
     { label: "Costs", path: "/costs" },
-    { label: "Users & Roles", path: "/settings/users" },
-    { label: "Knowledge Base", path: "/settings/knowledge" },
-    { label: "Audit Logs", path: "/settings/audit" },
+    { label: "Users & Roles", path: "/users" },
+    { label: "Knowledge Base", path: "/knowledge" },
+    { label: "Audit Logs", path: "/audit" },
     { label: "Settings", path: "/settings" },
   ],
   Projects: [
@@ -69,27 +69,56 @@ export function DoubleNavbar() {
     </Tooltip>
   ));
 
-  const activeSubLinks = activeMainLink ? subLinksConfig[activeMainLink.label] || [] : [];
+  const rfpMatch = matchPath("/projects/:projectId/rfps/:rfpId", location.pathname);
+  const projectMatch = matchPath("/projects/:projectId", location.pathname);
 
-  const links = activeSubLinks.map((link) => (
-    <a
-      className={classes.link}
-      data-active={
-        location.pathname === link.path ||
-        (link.path === "/settings" && location.pathname === "/settings")
-          ? true
-          : undefined
-      }
-      href={link.path}
-      onClick={(event) => {
-        event.preventDefault();
-        navigate(link.path);
-      }}
-      key={link.label}
-    >
-      {link.label}
-    </a>
-  ));
+  let activeSubLinks = activeMainLink ? subLinksConfig[activeMainLink.label] || [] : [];
+  let sidebarTitle = activeMainLink?.label || "Menu";
+
+  if (activeMainLink?.label === "Projects") {
+    if (rfpMatch) {
+      sidebarTitle = "RFP Actions";
+      activeSubLinks = [
+        { label: "Edit RFP", path: `${location.pathname}?mode=edit` },
+        { label: "Preview RFP", path: `${location.pathname}?mode=preview` },
+        { label: "Manage RFP", path: `${location.pathname}?mode=manage` },
+        { label: "Export RFP", path: `${location.pathname}?mode=export` },
+      ];
+    } else if (projectMatch && projectMatch.params.projectId !== "new") {
+      sidebarTitle = "Project Menu";
+      activeSubLinks = [
+        { label: "Overview", path: `${location.pathname}?tab=overview` },
+        { label: "RFPs", path: `${location.pathname}?tab=rfps` },
+        { label: "Project Team", path: `${location.pathname}?tab=team` },
+      ];
+    }
+  }
+
+  const links = activeSubLinks.map((link) => {
+    // Determine if active by checking both pathname and search (for mode)
+    const isActive =
+      location.pathname + location.search === link.path ||
+      (link.path === "/settings" && location.pathname === "/settings") ||
+      (location.pathname === link.path && !link.path.includes("?") && !location.search) ||
+      (location.pathname === link.path &&
+        location.search === "" &&
+        link.path.includes("?tab=overview"));
+
+    return (
+      <a
+        className={classes.link}
+        data-active={isActive ? true : undefined}
+        href={link.path}
+        onClick={(event) => {
+          event.preventDefault();
+          navigate(link.path);
+        }}
+        key={link.label}
+      >
+        {link.label}
+      </a>
+    );
+  });
 
   return (
     <nav className={classes.navbar}>
@@ -102,7 +131,7 @@ export function DoubleNavbar() {
         </div>
         <div className={classes.main}>
           <Title order={4} className={classes.title}>
-            {activeMainLink?.label || "Menu"}
+            {sidebarTitle}
           </Title>
           {links}
         </div>

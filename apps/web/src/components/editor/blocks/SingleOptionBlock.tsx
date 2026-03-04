@@ -7,6 +7,7 @@ interface SingleOptionBlockProps {
   block: Block;
   autoFocus?: boolean;
   outlineIndex?: string;
+  mode?: "edit" | "preview";
   onChange: (id: string, content: any) => void;
   onKeyDown: (e: React.KeyboardEvent<HTMLInputElement>, blockId: string) => void;
 }
@@ -15,6 +16,7 @@ export function SingleOptionBlock({
   block,
   autoFocus,
   outlineIndex,
+  mode = "edit",
   onChange,
   onKeyDown,
 }: SingleOptionBlockProps) {
@@ -45,11 +47,16 @@ export function SingleOptionBlock({
         <TextInput
           id={`block-${block.id}`}
           variant="unstyled"
-          placeholder="Question prompt..."
+          placeholder={mode === "edit" ? "Question prompt..." : ""}
           value={prompt}
-          onChange={(e) => onChange(block.id, { ...block.content, prompt: e.currentTarget.value })}
-          onKeyDown={(e) => onKeyDown(e, block.id)}
+          onChange={
+            mode === "edit"
+              ? (e) => onChange(block.id, { ...block.content, prompt: e.currentTarget.value })
+              : undefined
+          }
+          onKeyDown={mode === "edit" ? (e) => onKeyDown(e, block.id) : undefined}
           autoFocus={autoFocus}
+          readOnly={mode === "preview"}
           styles={{
             input: { fontSize: "16px", fontWeight: 500, padding: 0, minHeight: "auto", flex: 1 },
           }}
@@ -58,35 +65,48 @@ export function SingleOptionBlock({
 
       <Radio.Group
         value={value}
-        onChange={(v) => onChange(block.id, { ...block.content, value: v })}
+        onChange={
+          mode === "edit" ? (v) => onChange(block.id, { ...block.content, value: v }) : undefined
+        }
       >
         {options.map((opt: string, idx: number) => (
           <Group key={idx} gap="xs" mb="xs" wrap="nowrap">
-            <Radio value={opt} style={{ cursor: "pointer" }} />
+            <Radio
+              value={opt}
+              style={{ cursor: mode === "edit" ? "pointer" : "default" }}
+              disabled={mode === "preview"}
+            />
             <TextInput
               variant="unstyled"
               value={opt}
-              placeholder="Option text"
-              onChange={(e) => updateOption(idx, e.currentTarget.value)}
+              placeholder={mode === "edit" ? "Option text" : ""}
+              onChange={
+                mode === "edit" ? (e) => updateOption(idx, e.currentTarget.value) : undefined
+              }
+              readOnly={mode === "preview"}
               styles={{ input: { height: 24, minHeight: 24, fontSize: 14 } }}
               style={{ flex: 1 }}
             />
-            <ActionIcon variant="subtle" color="gray" size="sm" onClick={() => removeOption(idx)}>
-              <IconX size={14} />
-            </ActionIcon>
+            {mode === "edit" && (
+              <ActionIcon variant="subtle" color="gray" size="sm" onClick={() => removeOption(idx)}>
+                <IconX size={14} />
+              </ActionIcon>
+            )}
           </Group>
         ))}
       </Radio.Group>
 
-      <Button
-        size="compact-xs"
-        variant="subtle"
-        leftSection={<IconPlus size={12} />}
-        onClick={addOption}
-        mt={4}
-      >
-        Add Option
-      </Button>
+      {mode === "edit" && (
+        <Button
+          size="compact-xs"
+          variant="subtle"
+          leftSection={<IconPlus size={12} />}
+          onClick={addOption}
+          mt={4}
+        >
+          Add Option
+        </Button>
+      )}
     </Box>
   );
 }

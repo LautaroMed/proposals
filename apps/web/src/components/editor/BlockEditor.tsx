@@ -19,63 +19,67 @@ import {
   useSortable,
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { IconGridDots, IconPlus } from "@tabler/icons-react";
+import { IconGridDots, IconPlus, IconTrash } from "@tabler/icons-react";
 import type { Block, BlockType } from "@/types/editor";
 import { BlockRenderer } from "./BlockRenderer";
 import { SlashMenu } from "./SlashMenu";
 
 interface SortableBlockItemProps {
   id: string;
+  block: Block;
   focused: boolean;
+  mode?: "edit" | "preview";
   onClick: () => void;
   onInsertBlock: () => void;
+  onDeleteBlock: () => void;
   children: React.ReactNode;
 }
 
 function SortableBlockItem({
   id,
+  block,
   focused,
+  mode = "edit",
   onClick,
   onInsertBlock,
+  onDeleteBlock,
   children,
 }: SortableBlockItemProps) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id,
   });
+
+  if (mode === "preview") {
+    return <div style={{ marginBottom: 4 }}>{children}</div>;
+  }
+
   const style = {
     transform: CSS.Transform.toString(transform),
     transition,
     opacity: isDragging ? 0.4 : 1,
     marginBottom: 4,
-    padding: "4px 8px",
-    border: focused ? "1px solid var(--mantine-color-gray-3)" : "1px solid transparent",
-    borderRadius: 8,
-    backgroundColor: focused ? "var(--mantine-color-gray-0)" : "transparent",
   };
+
+  let controlsMarginTop = "8px"; // text block
+  if (block.type === "section") {
+    controlsMarginTop = "24px";
+  } else if (["table", "number", "single_option", "multiple_option"].includes(block.type)) {
+    controlsMarginTop = "14px";
+  } else if (block.type === "empty") {
+    controlsMarginTop = "12px";
+  }
 
   return (
     <div ref={setNodeRef} style={style} onClick={onClick}>
-      <div style={{ display: "flex", gap: "8px" }}>
+      <div style={{ display: "flex", gap: "8px", alignItems: "flex-start" }}>
+        {/* Left Side: Drag Handle and Plus */}
         <div
           style={{
             display: "flex",
-            flexDirection: "column",
             alignItems: "center",
-            opacity: focused ? 1 : 0,
-            transition: "opacity 0.2s",
+            marginTop: controlsMarginTop,
           }}
         >
-          <ActionIcon
-            size="sm"
-            variant="subtle"
-            color="black"
-            onClick={(e) => {
-              e.stopPropagation();
-              onInsertBlock();
-            }}
-          >
-            <IconPlus size={14} />
-          </ActionIcon>
           <div
             {...attributes}
             {...listeners}
@@ -88,14 +92,64 @@ function SortableBlockItem({
           >
             <IconGridDots size={14} />
           </div>
+          <ActionIcon
+            size="sm"
+            variant="subtle"
+            color="black"
+            onClick={(e) => {
+              e.stopPropagation();
+              onInsertBlock();
+            }}
+          >
+            <IconPlus size={14} />
+          </ActionIcon>
         </div>
-        <div style={{ flex: 1, minWidth: 0 }}>{children}</div>
+
+        {/* Center: Content */}
+        <div
+          style={{
+            flex: 1,
+            minWidth: 0,
+            padding: "4px 8px",
+            border: focused ? "1px solid var(--mantine-color-gray-3)" : "1px solid transparent",
+            borderRadius: 8,
+            backgroundColor: focused ? "var(--mantine-color-gray-0)" : "transparent",
+            transition: "all 0.2s ease",
+          }}
+        >
+          {children}
+        </div>
+
+        {/* Right Side: Trash */}
+        <div
+          style={{
+            display: "flex",
+            alignItems: "center",
+            marginTop: controlsMarginTop,
+          }}
+        >
+          <ActionIcon
+            size="sm"
+            variant="subtle"
+            color="red"
+            onClick={(e) => {
+              e.stopPropagation();
+              onDeleteBlock();
+            }}
+          >
+            <IconTrash size={14} />
+          </ActionIcon>
+        </div>
       </div>
     </div>
   );
 }
 
-export function BlockEditor() {
+interface BlockEditorProps {
+  mode?: "edit" | "preview";
+}
+
+export function BlockEditor({ mode = "edit" }: BlockEditorProps) {
   const [blocks, setBlocks] = useState<Block[]>([
     { id: uuidv4(), type: "section", content: { text: "Technical Architecture Deep Dive" } },
     {
@@ -150,7 +204,7 @@ export function BlockEditor() {
         ],
       },
     },
-    { id: uuidv4(), type: "text", content: { text: "" } },
+    { id: uuidv4(), type: "empty", content: {} },
   ]);
 
   const [focusedBlockId, setFocusedBlockId] = useState<string | null>(null);
@@ -174,6 +228,7 @@ export function BlockEditor() {
   );
 
   const handleDragEnd = (event: DragEndEvent) => {
+    if (mode === "preview") return;
     const { active, over } = event;
     if (over && active.id !== over.id) {
       setBlocks((items) => {
@@ -208,6 +263,7 @@ export function BlockEditor() {
     }));
 
   const handleBlockChange = (id: string, content: any) => {
+    if (mode === "preview") return;
     setBlocks(blocks.map((b) => (b.id === id ? { ...b, content } : b)));
 
     // Check for slash menu trigger
@@ -230,6 +286,7 @@ export function BlockEditor() {
   };
 
   const handleKeyDown = (e: React.KeyboardEvent<any>, id: string) => {
+    if (mode === "preview") return;
     const idx = blocks.findIndex((b) => b.id === id);
 
     if (e.key === "Enter" && !e.shiftKey) {
@@ -237,7 +294,7 @@ export function BlockEditor() {
       // If slash menu is open, don't create new block, let slash menu handle it or close
       if (slashMenuState.opened) return;
 
-      const newBlock: Block = { id: uuidv4(), type: "text", content: { text: "" } };
+      const newBlock: Block = { id: uuidv4(), type: "empty", content: {} };
       const newBlocks = [...blocks];
       newBlocks.splice(idx + 1, 0, newBlock);
       setBlocks(newBlocks);
@@ -245,6 +302,7 @@ export function BlockEditor() {
     } else if (e.key === "Backspace") {
       const block = blocks[idx];
       const isEmpty =
+        block.type === "empty" ||
         (block.type === "text" && block.content.text === "") ||
         (block.type === "section" && block.content.text === "");
 
@@ -265,7 +323,7 @@ export function BlockEditor() {
   };
 
   const handleSlashSelect = (type: BlockType) => {
-    if (!slashMenuState.blockId) return;
+    if (!slashMenuState.blockId || mode === "preview") return;
 
     const newBlocks = blocks.map((b) => {
       if (b.id === slashMenuState.blockId) {
@@ -287,11 +345,11 @@ export function BlockEditor() {
 
   // Auto focus blocks when focusedBlockId changes
   useEffect(() => {
-    if (focusedBlockId) {
+    if (focusedBlockId && mode === "edit") {
       const el = document.getElementById(`block-${focusedBlockId}`);
       if (el) el.focus();
     }
-  }, [focusedBlockId]);
+  }, [focusedBlockId, mode]);
 
   // Mantine Popover handles outside clicks via the onClose callback,
   // so we don't need a manual document click listener (which was interfering with portal clicks).
@@ -334,35 +392,66 @@ export function BlockEditor() {
               <SortableBlockItem
                 key={block.id}
                 id={block.id}
-                focused={focusedBlockId === block.id}
-                onClick={() => setFocusedBlockId(block.id)}
+                block={block}
+                mode={mode}
+                focused={focusedBlockId === block.id && mode === "edit"}
+                onClick={() => mode === "edit" && setFocusedBlockId(block.id)}
                 onInsertBlock={() => {
-                  const newBlock: Block = { id: uuidv4(), type: "text", content: { text: "" } };
+                  if (mode === "preview") return;
+                  const newBlock: Block = { id: uuidv4(), type: "empty", content: {} };
                   const newBlocks = [...blocks];
                   newBlocks.splice(idx, 0, newBlock);
                   setBlocks(newBlocks);
                   setFocusedBlockId(newBlock.id);
+
+                  setTimeout(() => {
+                    const el = document.getElementById(`block-${newBlock.id}`);
+                    if (el && containerRef.current) {
+                      const rect = el.getBoundingClientRect();
+                      const containerRect = containerRef.current.getBoundingClientRect();
+                      setSlashMenuState({
+                        opened: true,
+                        x: rect.left - containerRect.left,
+                        y: rect.bottom - containerRect.top,
+                        blockId: newBlock.id,
+                      });
+                    }
+                  }, 50);
+                }}
+                onDeleteBlock={() => {
+                  if (mode === "preview") return;
+                  const newBlocks = blocks.filter((b) => b.id !== block.id);
+                  setBlocks(newBlocks);
+                  if (focusedBlockId === block.id) {
+                    setFocusedBlockId(null);
+                  }
                 }}
               >
                 <BlockRenderer
                   block={block}
+                  mode={mode}
                   outlineIndex={block.outlineIndex}
                   onChange={handleBlockChange}
                   onKeyDown={handleKeyDown}
-                  autoFocus={focusedBlockId === block.id}
+                  autoFocus={focusedBlockId === block.id && mode === "edit"}
+                  onSlashMenuTrigger={(x, y, blockId) =>
+                    setSlashMenuState({ opened: true, x, y, blockId })
+                  }
                 />
               </SortableBlockItem>
             ))}
           </SortableContext>
         </DndContext>
 
-        <SlashMenu
-          opened={slashMenuState.opened}
-          x={slashMenuState.x}
-          y={slashMenuState.y}
-          onSelect={handleSlashSelect}
-          onClose={() => setSlashMenuState({ ...slashMenuState, opened: false })}
-        />
+        {mode === "edit" && (
+          <SlashMenu
+            opened={slashMenuState.opened}
+            x={slashMenuState.x}
+            y={slashMenuState.y}
+            onSelect={handleSlashSelect}
+            onClose={() => setSlashMenuState({ ...slashMenuState, opened: false })}
+          />
+        )}
       </Box>
     </div>
   );

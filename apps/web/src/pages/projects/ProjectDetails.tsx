@@ -22,8 +22,6 @@ import {
   IconArrowLeft,
   IconBriefcase,
   IconSettings,
-  IconUsers,
-  IconListDetails,
   IconDotsVertical,
   IconFileText,
   IconUserExclamation,
@@ -33,7 +31,7 @@ import {
   IconPlus,
   IconTrash,
 } from "@tabler/icons-react";
-import { useNavigate, useParams } from "react-router-dom";
+import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 
 const mockRFPs = [
   {
@@ -79,6 +77,8 @@ const mockTeam = [
 export function ProjectDetails() {
   const navigate = useNavigate();
   const { id } = useParams();
+  const [searchParams] = useSearchParams();
+  const activeTab = searchParams.get("tab") || "overview";
   const [opened, { open, close }] = useDisclosure(false);
 
   // Mock project details based on the id
@@ -229,19 +229,7 @@ export function ProjectDetails() {
         </Button>
       </Group>
 
-      <Tabs defaultValue="rfps">
-        <Tabs.List mb="xl">
-          <Tabs.Tab value="overview" leftSection={<IconListDetails size={16} />}>
-            Overview
-          </Tabs.Tab>
-          <Tabs.Tab value="rfps" leftSection={<IconBriefcase size={16} />}>
-            RFPs (4)
-          </Tabs.Tab>
-          <Tabs.Tab value="team" leftSection={<IconUsers size={16} />}>
-            Project Team
-          </Tabs.Tab>
-        </Tabs.List>
-
+      <Tabs value={activeTab}>
         <Tabs.Panel value="overview">
           <SimpleGrid cols={{ base: 1, md: 3 }} spacing="xl">
             <div style={{ gridColumn: "span 2" }}>
@@ -271,6 +259,46 @@ export function ProjectDetails() {
                   </div>
                 </SimpleGrid>
               </Card>
+
+              <Title order={4} mb="md">
+                Near End Date RFPs
+              </Title>
+              <SimpleGrid cols={2}>
+                {mockRFPs
+                  .slice()
+                  .sort((a, b) => new Date(a.deadline).getTime() - new Date(b.deadline).getTime())
+                  .slice(0, 2)
+                  .map((rfp) => (
+                    <Card key={rfp.id} withBorder radius="md">
+                      <Group justify="space-between" mb="xs">
+                        <Text fw={500} truncate style={{ maxWidth: 180 }}>
+                          {rfp.name}
+                        </Text>
+                        <Badge color={getStatusColor(rfp.status)} variant="dot">
+                          {rfp.status}
+                        </Badge>
+                      </Group>
+                      <Group justify="space-between" mt="md">
+                        <Group gap="xs">
+                          <IconCalendarEvent
+                            size={16}
+                            style={{ color: "var(--mantine-color-dimmed)" }}
+                          />
+                          <Text size="sm" c="red" fw={500}>
+                            {rfp.deadline}
+                          </Text>
+                        </Group>
+                        <Button
+                          size="compact-xs"
+                          variant="light"
+                          onClick={() => navigate(`/projects/${id}/rfps/${rfp.id}`)}
+                        >
+                          Open
+                        </Button>
+                      </Group>
+                    </Card>
+                  ))}
+              </SimpleGrid>
             </div>
             <div>
               <Title order={4} mb="md">

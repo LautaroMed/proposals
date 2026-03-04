@@ -7,6 +7,7 @@ interface MultipleOptionBlockProps {
   block: Block;
   autoFocus?: boolean;
   outlineIndex?: string;
+  mode?: "edit" | "preview";
   onChange: (id: string, content: any) => void;
   onKeyDown: (e: React.KeyboardEvent<HTMLInputElement>, blockId: string) => void;
 }
@@ -15,6 +16,7 @@ export function MultipleOptionBlock({
   block,
   autoFocus,
   outlineIndex,
+  mode = "edit",
   onChange,
   onKeyDown,
 }: MultipleOptionBlockProps) {
@@ -52,11 +54,16 @@ export function MultipleOptionBlock({
         <TextInput
           id={`block-${block.id}`}
           variant="unstyled"
-          placeholder="Question prompt (multiple answers)..."
+          placeholder={mode === "edit" ? "Question prompt (multiple answers)..." : ""}
           value={prompt}
-          onChange={(e) => onChange(block.id, { ...block.content, prompt: e.currentTarget.value })}
-          onKeyDown={(e) => onKeyDown(e, block.id)}
+          onChange={
+            mode === "edit"
+              ? (e) => onChange(block.id, { ...block.content, prompt: e.currentTarget.value })
+              : undefined
+          }
+          onKeyDown={mode === "edit" ? (e) => onKeyDown(e, block.id) : undefined}
           autoFocus={autoFocus}
+          readOnly={mode === "preview"}
           styles={{
             input: { fontSize: "16px", fontWeight: 500, padding: 0, minHeight: "auto", flex: 1 },
           }}
@@ -67,32 +74,38 @@ export function MultipleOptionBlock({
         <Group key={idx} gap="xs" mb="xs" wrap="nowrap">
           <Checkbox
             checked={values.includes(opt)}
-            onChange={() => toggleValue(opt)}
-            style={{ cursor: "pointer" }}
+            onChange={mode === "edit" ? () => toggleValue(opt) : undefined}
+            disabled={mode === "preview"}
+            style={{ cursor: mode === "edit" ? "pointer" : "default" }}
           />
           <TextInput
             variant="unstyled"
             value={opt}
-            placeholder="Option text"
-            onChange={(e) => updateOption(idx, e.currentTarget.value)}
+            placeholder={mode === "edit" ? "Option text" : ""}
+            onChange={mode === "edit" ? (e) => updateOption(idx, e.currentTarget.value) : undefined}
+            readOnly={mode === "preview"}
             styles={{ input: { height: 24, minHeight: 24, fontSize: 14 } }}
             style={{ flex: 1 }}
           />
-          <ActionIcon variant="subtle" color="gray" size="sm" onClick={() => removeOption(idx)}>
-            <IconX size={14} />
-          </ActionIcon>
+          {mode === "edit" && (
+            <ActionIcon variant="subtle" color="gray" size="sm" onClick={() => removeOption(idx)}>
+              <IconX size={14} />
+            </ActionIcon>
+          )}
         </Group>
       ))}
 
-      <Button
-        size="compact-xs"
-        variant="subtle"
-        leftSection={<IconPlus size={12} />}
-        onClick={addOption}
-        mt={4}
-      >
-        Add Option
-      </Button>
+      {mode === "edit" && (
+        <Button
+          size="compact-xs"
+          variant="subtle"
+          leftSection={<IconPlus size={12} />}
+          onClick={addOption}
+          mt={4}
+        >
+          Add Option
+        </Button>
+      )}
     </Box>
   );
 }

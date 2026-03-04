@@ -9,6 +9,7 @@ interface TableBlockProps {
   block: Block;
   autoFocus?: boolean;
   outlineIndex?: string;
+  mode?: "edit" | "preview";
   onChange: (id: string, content: any) => void;
   onKeyDown: (e: React.KeyboardEvent<HTMLInputElement>, blockId: string) => void;
 }
@@ -17,6 +18,7 @@ export function TableBlock({
   block,
   autoFocus,
   outlineIndex,
+  mode = "edit",
   onChange,
   onKeyDown,
 }: TableBlockProps) {
@@ -50,7 +52,7 @@ export function TableBlock({
 
   const addColumn = () => {
     const newColKey = `col${columns.length + 1}`;
-    const newCol = { key: newColKey, name: `Column ${columns.length + 1}`, editable: true };
+    const newCol = { key: newColKey, name: `Column ${columns.length + 1}` };
 
     const newRows = rows.map((r: any) => ({ ...r, [newColKey]: "" }));
 
@@ -61,6 +63,11 @@ export function TableBlock({
     });
   };
 
+  const handleColumnNameChange = (key: string, newName: string) => {
+    const newColumns = columns.map((c: any) => (c.key === key ? { ...c, name: newName } : c));
+    onChange(block.id, { ...block.content, columns: newColumns, rows });
+  };
+
   return (
     <Box py="xs" pl="sm">
       <Group wrap="nowrap" align="center" gap="xs" mb={8}>
@@ -68,11 +75,16 @@ export function TableBlock({
         <TextInput
           id={`block-${block.id}`}
           variant="unstyled"
-          placeholder="Table Title/Prompt..."
+          placeholder={mode === "edit" ? "Table Title/Prompt..." : ""}
           value={prompt}
-          onChange={(e) => onChange(block.id, { ...block.content, prompt: e.currentTarget.value })}
-          onKeyDown={(e) => onKeyDown(e, block.id)}
+          onChange={
+            mode === "edit"
+              ? (e) => onChange(block.id, { ...block.content, prompt: e.currentTarget.value })
+              : undefined
+          }
+          onKeyDown={mode === "edit" ? (e) => onKeyDown(e, block.id) : undefined}
           autoFocus={autoFocus}
+          readOnly={mode === "preview"}
           styles={{
             input: { fontSize: "16px", fontWeight: 500, padding: 0, minHeight: "auto", flex: 1 },
           }}
@@ -87,32 +99,54 @@ export function TableBlock({
         }}
       >
         <DataGrid
-          columns={columns}
+          columns={columns.map((c: any) => ({
+            ...c,
+            editable: mode === "edit",
+            renderHeaderCell:
+              mode === "edit"
+                ? () => (
+                    <input
+                      value={c.name}
+                      onChange={(e) => handleColumnNameChange(c.key, e.target.value)}
+                      style={{
+                        width: "100%",
+                        border: "none",
+                        background: "transparent",
+                        fontWeight: 600,
+                        fontSize: 14,
+                        outline: "none",
+                      }}
+                    />
+                  )
+                : undefined,
+          }))}
           rows={rows}
-          onRowsChange={handleRowsChange}
+          onRowsChange={mode === "edit" ? handleRowsChange : undefined}
           className="rdg-light"
           style={{ minHeight: 150, border: "none" }}
         />
       </div>
 
-      <Group gap="xs" mt="sm">
-        <Button
-          size="compact-xs"
-          variant="light"
-          leftSection={<IconPlus size={12} />}
-          onClick={addRow}
-        >
-          Add Row
-        </Button>
-        <Button
-          size="compact-xs"
-          variant="light"
-          leftSection={<IconPlus size={12} />}
-          onClick={addColumn}
-        >
-          Add Column
-        </Button>
-      </Group>
+      {mode === "edit" && (
+        <Group gap="xs" mt="sm">
+          <Button
+            size="compact-xs"
+            variant="light"
+            leftSection={<IconPlus size={12} />}
+            onClick={addRow}
+          >
+            Add Row
+          </Button>
+          <Button
+            size="compact-xs"
+            variant="light"
+            leftSection={<IconPlus size={12} />}
+            onClick={addColumn}
+          >
+            Add Column
+          </Button>
+        </Group>
+      )}
     </Box>
   );
 }

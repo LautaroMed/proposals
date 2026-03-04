@@ -1,5 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 export type BlockType =
+  | "empty"
   | "section"
   | "text"
   | "number"

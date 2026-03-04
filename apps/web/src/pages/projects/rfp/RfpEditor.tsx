@@ -1,11 +1,15 @@
 import { Title, Group, Badge, Avatar, Text, Button, ActionIcon, Card } from "@mantine/core";
-import { IconArrowLeft, IconDotsVertical, IconCheck } from "@tabler/icons-react";
-import { useNavigate, useParams } from "react-router-dom";
+import { IconDotsVertical, IconCheck } from "@tabler/icons-react";
+import { useParams, useSearchParams } from "react-router-dom";
 import { BlockEditor } from "@/components/editor/BlockEditor";
+import { RfpManager } from "@/components/editor/RfpManager";
+import { RfpExport } from "@/components/editor/RfpExport";
 
 export function RfpEditor() {
-  const navigate = useNavigate();
-  const { projectId, id } = useParams();
+  const [searchParams] = useSearchParams();
+  const mode = searchParams.get("mode") || "edit";
+
+  const { id } = useParams();
 
   const mockName = id === "2" ? "Technical Architecture Deep Dive" : "RFP Document";
   const mockLead = id === "2" ? "Alice CEO" : "Unassigned";
@@ -14,9 +18,6 @@ export function RfpEditor() {
     <div style={{ maxWidth: 900, margin: "0 auto", padding: "24px 0 100px 0" }}>
       <Group mb="xl" justify="space-between">
         <Group gap="md">
-          <ActionIcon variant="light" size="lg" onClick={() => navigate(`/projects/${projectId}`)}>
-            <IconArrowLeft size={20} />
-          </ActionIcon>
           <div>
             <Title order={3}>{mockName}</Title>
             <Group gap="xs" mt={4}>
@@ -51,15 +52,21 @@ export function RfpEditor() {
         </Group>
       </Group>
 
-      <Card
-        withBorder
-        radius="md"
-        p={40}
-        shadow="sm"
-        style={{ overflow: "visible", marginBottom: 200 }}
-      >
-        <BlockEditor />
-      </Card>
+      {mode === "manage" ? (
+        <RfpManager />
+      ) : mode === "export" ? (
+        <RfpExport />
+      ) : (
+        <Card
+          withBorder
+          radius="md"
+          p={40}
+          shadow="sm"
+          style={{ overflow: "visible", marginBottom: 200 }}
+        >
+          <BlockEditor mode={mode as "edit" | "preview"} />
+        </Card>
+      )}
     </div>
   );
 }
